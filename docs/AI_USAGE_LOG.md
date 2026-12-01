@@ -1928,3 +1928,5 @@ i think the app is fully completed, now update the readme.md regarding this uiux
 `````
 
 **How it was used:** README, diagram, this log and a note for the developer. The reply is not included, because it was written after the file.
+
+
