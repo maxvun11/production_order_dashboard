@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.env
+*.db
+*.db-*
+task.txt
+# Rendered from docs/architecture.svg
+docs/architecture.png
+# Local AI coding skills, not part of the app
+.agents/
+.claude/skills/

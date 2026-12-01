@@ -1,0 +1,23 @@
+/* Plain on purpose: layout and accessibility only, until the UI/UX pass. */
+:root { color-scheme: light; --error: #b42318; --border: #767676; }
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; }
+main { max-width: 72rem; margin-inline: auto; padding: 1rem; }
+input, select, button { font: inherit; padding: 0.25rem 0.5rem; }
+input { width: 100%; }
+button[aria-disabled='true'] { opacity: 0.6; cursor: not-allowed; }
+label + select { margin-inline-start: 0.5rem; }
+.export { display: inline-block; margin-inline-start: 1rem; padding-block: 0.25rem; }
+.order-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; align-items: start; }
+.order-form > button, .order-form > p { grid-column: 1 / -1; justify-self: start; }
+.error { color: var(--error); margin: 0; }
+.help { margin: 0; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.5rem; text-align: start; border-block-end: 1px solid var(--border); white-space: nowrap; }
+.name { min-width: 10rem; white-space: normal; overflow-wrap: anywhere; }
+.number { text-align: end; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+nav.actions { margin-block-start: 1rem; }
+.intro { max-width: 60ch; }
+caption { text-align: start; }

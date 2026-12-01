@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1120" viewBox="0 0 1400 1120" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Production Order Dashboard architecture</title>
+  <desc id="d">A Vue single-page app calls an Express API over REST. The API passes order and stock requests through routes, service and repository layers to SQLite. Side panels show the order status flow and the scaling path.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b42318"/></marker>
+    <style>
+      .p{stroke-width:1.5} .fe{fill:#ecfdf3;stroke:#16a34a} .be{fill:#eff6ff;stroke:#2563eb} .n{fill:#f8fafc;stroke:#94a3b8}
+      .b{fill:#fff;stroke-width:1.5} .g{stroke:#16a34a} .u{stroke:#2563eb} .s{stroke:#64748b} .e{stroke:#b42318;fill:#fef3f2}
+      .o{stroke-dasharray:6 4} .l{stroke:#475569;stroke-width:2;fill:none} .lr{stroke:#b42318;stroke-width:2;fill:none}
+      .h{font-size:17px;font-weight:700;fill:#0f172a} .m{font-size:15px;font-weight:600;fill:#0f172a;text-anchor:middle}
+      .c{font-size:13px;fill:#475569;text-anchor:middle} .x{font-size:13px;fill:#475569} .xr{font-size:13px;fill:#b42318}
+    </style>
+  </defs>
+  <rect width="1400" height="1120" fill="#fff"/>
+  <text x="60" y="58" font-size="28" font-weight="700" fill="#0f172a">Production Order Dashboard: architecture</text>
+
+  <rect x="355" y="86" width="250" height="46" rx="23" class="b s"/><text x="480" y="115" class="m">Manufacturing manager</text>
+  <path d="M480 132V168" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <rect x="60" y="170" width="840" height="320" rx="12" class="p fe"/><text x="90" y="202" class="h">Browser: Vue 3 single-page app</text>
+  <rect x="90" y="220" width="120" height="62" rx="8" class="b g"/><text x="150" y="246" class="m">OrderForm</text><text x="150" y="267" class="c">create an order</text>
+  <path d="M150 282V318" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="222" y="220" width="120" height="62" rx="8" class="b g"/><text x="282" y="246" class="m">ImportOrders</text><text x="282" y="267" class="c">Excel and CSV</text>
+  <path d="M282 282V318" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="354" y="220" width="120" height="62" rx="8" class="b g"/><text x="414" y="246" class="m">OrderTable</text><text x="414" y="267" class="c">list, filter, export</text>
+  <path d="M414 282V318" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="486" y="220" width="120" height="62" rx="8" class="b g"/><text x="546" y="246" class="m">StatusActions</text><text x="546" y="267" class="c">change status</text>
+  <path d="M546 282V318" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="618" y="220" width="120" height="62" rx="8" class="b g"/><text x="678" y="246" class="m">StockReport</text><text x="678" y="267" class="c">count and add</text>
+  <path d="M678 282V318" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="750" y="220" width="120" height="62" rx="8" class="b g"/><text x="810" y="246" class="m">DemandReport</text><text x="810" y="267" class="c">graph and table</text>
+  <path d="M810 282V318" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="90" y="320" width="780" height="56" rx="8" class="b g"/><text x="480" y="344" class="m">Pinia stores</text><text x="480" y="364" class="c">orders, stock and demand, with loading and error state</text>
+  <path d="M345 376V408" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="90" y="410" width="780" height="56" rx="8" class="b g"/><text x="480" y="434" class="m">API client</text><text x="480" y="454" class="c">the only place that makes HTTP calls</text>
+
+  <text x="362" y="522" class="x">REST / JSON</text><text x="362" y="542" class="x">/api/orders (import, export, demand) · /api/stock</text>
+
+  <rect x="60" y="570" width="840" height="395" rx="12" class="p be"/><text x="90" y="604" class="h">Node.js: Express API</text>
+  <path d="M345 490V628" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="90" y="630" width="510" height="70" rx="8" class="b u"/><text x="345" y="661" class="m">Routes</text><text x="345" y="682" class="c">HTTP handling and Zod input validation</text>
+  <path d="M345 700V743" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="90" y="745" width="510" height="70" rx="8" class="b u"/><text x="345" y="776" class="m">Services</text><text x="345" y="797" class="c">business rules: due dates, status moves, stock, demand</text>
+  <path d="M345 815V858" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <rect x="90" y="860" width="510" height="70" rx="8" class="b u"/><text x="345" y="891" class="m">Repositories</text><text x="345" y="912" class="c">all SQL; completing an order and taking its stock is one transaction</text>
+
+  <rect x="670" y="635" width="200" height="60" rx="8" class="b e"/><text x="770" y="660" class="m">Error handler</text><text x="770" y="681" class="c">one JSON error format</text>
+  <path d="M600 652H668" class="lr" marker-end="url(#r)"/><text x="606" y="643" class="xr">400, 413</text>
+  <path d="M600 780H635V680H668" class="lr" marker-end="url(#r)"/><text x="642" y="740" class="xr">404, 409</text>
+  <path d="M600 895H893V665H872" class="lr" marker-end="url(#r)"/><text x="622" y="886" class="xr">500</text>
+  <path d="M830 635V492" class="lr" marker-end="url(#r)"/><text x="818" y="534" class="xr" text-anchor="end">error response</text>
+
+  <path d="M345 930V1004" class="l" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M215 1020v52c0 9 58 16 130 16s130-7 130-16v-52" class="b s"/><ellipse cx="345" cy="1020" rx="130" ry="16" class="b s"/>
+  <text x="345" y="1058" class="m">SQLite</text><text x="345" y="1077" class="c">orders, imports, stock</text>
+
+  <rect x="950" y="170" width="390" height="320" rx="12" class="p n"/><text x="980" y="202" class="h">Order status flow</text>
+  <rect x="975" y="220" width="150" height="46" rx="23" class="b s"/><text x="1050" y="249" class="m">Pending</text>
+  <rect x="975" y="325" width="150" height="46" rx="23" class="b s"/><text x="1050" y="354" class="m">In Progress</text>
+  <rect x="975" y="430" width="150" height="46" rx="23" class="b s"/><text x="1050" y="459" class="m">Completed (final)</text>
+  <rect x="1205" y="325" width="120" height="46" rx="23" class="b s"/><text x="1265" y="354" class="m">Cancelled</text>
+  <path d="M1025 266V323" class="l" marker-end="url(#a)"/><text x="1015" y="299" class="x" text-anchor="end">start</text>
+  <path d="M1075 325V268" class="l" marker-end="url(#a)"/><text x="1084" y="299" class="x">move back</text>
+  <path d="M1050 371V428" class="l" marker-end="url(#a)"/><text x="1062" y="404" class="x">complete</text>
+  <path d="M1125 252H1240V323" class="l" marker-end="url(#a)"/><text x="1190" y="268" class="x" text-anchor="middle">cancel</text>
+  <path d="M1125 348H1203" class="l" marker-end="url(#a)"/><text x="1164" y="366" class="x" text-anchor="middle">cancel</text>
+  <path d="M1290 325V234H1127" class="l" marker-end="url(#a)"/><text x="1210" y="227" class="x" text-anchor="middle">reopen</text>
+
+  <rect x="950" y="570" width="390" height="395" rx="12" class="p n"/><text x="980" y="604" class="h">Scaling path</text>
+  <rect x="980" y="625" width="330" height="76" rx="8" class="b s"/><text x="1145" y="655" class="m">1. Now</text><text x="1145" y="678" class="c">pagination, indexes, stateless API</text>
+  <path d="M1145 701V731" class="l o" marker-end="url(#a)"/>
+  <rect x="980" y="733" width="330" height="90" rx="8" class="b s o"/><text x="1145" y="760" class="m">2. More users</text><text x="1145" y="783" class="c">Postgres, load balancer,</text><text x="1145" y="802" class="c">several API instances, cache if needed</text>
+  <path d="M1145 823V853" class="l o" marker-end="url(#a)"/>
+  <rect x="980" y="855" width="330" height="90" rx="8" class="b s o"/><text x="1145" y="882" class="m">3. Distributed</text><text x="1145" y="905" class="c">separate order service,</text><text x="1145" y="924" class="c">events published through an outbox table</text>
+
+  <path d="M670 1030H730" class="l"/><text x="745" y="1035" class="x">core</text>
+  <path d="M670 1064H730" class="l o"/><text x="745" y="1069" class="x">future</text>
+  <path d="M950 1030H1010" class="lr"/><text x="1025" y="1035" class="x">error path</text>
+</svg>
