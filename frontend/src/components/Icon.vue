@@ -12,8 +12,7 @@ const PATHS = {
   previous: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
 }
-export type IconName = keyof typeof PATHS
-defineProps<{ name: IconName }>()
+defineProps<{ name: keyof typeof PATHS }>()
 </script>
 
 <template>

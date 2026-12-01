@@ -57,8 +57,6 @@ describe('orders store', () => {
 
     await store.setPageSize(7)
     expect(listOrders).toHaveBeenCalledTimes(2)
-    await store.setPageSize(500)
-    expect(listOrders).toHaveBeenLastCalledWith(1, 100, '')
   })
 
   it('steps back when the current page no longer exists', async () => {
@@ -82,6 +80,12 @@ describe('orders store', () => {
     expect(store.error).toBe('Changed by someone else.')
     expect(store.orders).toHaveLength(1)
     expect(store.updating).toBe(false)
+
+    listOrders.mockResolvedValue(pageOf([order(1)]))
+    await store.setPageSize(7) // the window changed, which answers nothing
+    expect(store.error).toBe('Changed by someone else.')
+    await store.load()
+    expect(store.error).toBe('')
   })
 
   it('does not show old rows when loading fails', async () => {

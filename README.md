@@ -119,7 +119,6 @@ These are single-user timings. Many users at once were not simulated.
 - SQLite allows one writer at a time and lives on one machine.
 - An import of 5,000 orders runs in one request, and other requests wait while it does.
 - The API sends the whole stock list at once, and the dashboard splits it into pages. It is meant for up to about 1,000 products.
-- **Complete** is final and has no confirmation step.
 - Deep pages get slower, because skipped rows are still read.
 - An open page does not see another manager's change until it reloads or makes a change itself.
 
@@ -223,10 +222,10 @@ The upload icon at the top right opens the import dialog.
 - **No page scrolling** in a window of at least 1024 × 544. Lists show as many rows as fit, and the arrows turn the page. Smaller windows, and strong zoom, stack the panels and scroll. A very short window can scroll inside **Add order** while its errors show, and the expanded demand table scrolls when there are many products.
 - **Expand** a panel with its corner icon, and return with the same icon or Esc. The move is animated unless the system asks for reduced motion.
 - **Explanations on hover or keyboard focus.** Titles, icons, column names and charts explain themselves only when asked. Form errors and refused actions always show.
-- **Row actions** appear when a row is hovered or focused. Touch screens always show them.
-- **Status is never color alone:** an empty, half, full or dotted circle stands beside its name. In a narrow order list the tabs show only the circles, with the names on hover.
+- **Row actions** appear when a row is hovered or focused. A device with a touch screen always shows them, with their names if it has no mouse. **Complete** asks first, because it is final.
+- **Status is never color alone:** an empty, half, full or dotted circle stands beside its name. In a narrow order list the tabs show only the circles, with the names on hover. Touch screens keep the names.
 - **One main action.** Only **Add order** is filled green; other buttons are outlined or plain icons.
-- **Success messages** disappear after 5 seconds. Errors stay until the next load or a correction.
+- **Success messages** disappear after 5 seconds. Errors stay until the next load or a correction, and a refused action's reason also survives resizing and expanding.
 - **Contrast:** the main text colors were checked at 4.5:1 or more, and control edges and chart colors at 3:1 or more. Neighboring chart colors were also checked for color-blind readers.
 
 ### Import orders from Excel or CSV
@@ -283,9 +282,9 @@ Each rule is tested at the lowest level that can prove it, and the risky rules a
 | Backend unit | Order validation, order creation, status moves, CSV format, product name matching, time zones | `backend/src/orders/order.test.ts`, `service.test.ts`, `csv.test.ts`, `productKey.test.ts`, `plantDate.test.ts` |
 | Backend API | Every endpoint: status codes, error format, paging, filters, import, export, stock, demand | `backend/src/app.test.ts` |
 | Database upgrade | Older databases are upgraded without losing orders | `backend/src/db/database.test.ts` |
-| Frontend unit | Form validation, reading Excel and CSV files, chart calculations, rows that fit, API error handling | `frontend/src/orders/*.test.ts`, `frontend/src/fitRows.test.ts`, `frontend/src/api/orders.test.ts` |
+| Frontend unit | Form validation, reading Excel and CSV files, chart calculations, rows that fit the window, API error handling | `frontend/src/orders/*.test.ts`, `frontend/src/fitRows.test.ts`, `frontend/src/api/orders.test.ts` |
 | Frontend state | Slow or failed responses never show wrong data | `frontend/src/stores/*.test.ts` |
-| Frontend components | The order list and its tabs, stock pages, forms, import preview, charts, expanding a panel, keyboard focus | `frontend/src/components/*.test.ts`, `App.test.ts` |
+| Frontend components | The order list and its tabs, stock pages, forms, import preview, charts, expanding a panel, hover explanations, confirming a completion, keyboard focus | `frontend/src/components/*.test.ts`, `App.test.ts` |
 
 Principles:
 
@@ -301,7 +300,7 @@ The tests were checked by planting 63 bugs, one at a time, such as allowing a qu
 ### Not covered
 
 - **Full browser flows** are not part of the repository. They were checked by script in headless Edge during development, at window sizes from 375 to 1920 pixels wide. The next step is to add them with Playwright and run everything in CI.
-- **Hover explanations, layout and animation** have no automated tests. They were checked in the same scripted runs.
+- **Layout and animation** have no automated tests. They were checked in the same scripted runs.
 - **Screen readers, real touch screens and browsers other than Edge** were not tested.
 - **Load:** queries were timed with 10,000 orders, but many users at once were not simulated.
 - `seed.ts` (sample data) and `server.ts` (startup) have no tests.

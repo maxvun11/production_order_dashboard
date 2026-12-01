@@ -11,10 +11,13 @@ import PaginationNav from './PaginationNav.vue'
 import Panel from './Panel.vue'
 
 const store = useOrdersStore()
-onMounted(store.load)
-
 const box = ref<HTMLElement>()
-watch(useFitRows(box), store.setPageSize)
+const rows = useFitRows(box)
+watch(rows, store.setPageSize)
+onMounted(() => {
+  store.pageSize = rows.value // so that the first load asks for what fits
+  void store.load()
+})
 
 const exportLabel = computed(() =>
   store.statusFilter ? `Export ${STATUS_LABELS[store.statusFilter]} orders (CSV)` : 'Export all orders (CSV)',
@@ -66,5 +69,8 @@ label { position: relative; display: flex; align-items: center; gap: 0.375rem; m
 label:hover { color: var(--ink); }
 label:has(:checked) { background: var(--raised); color: var(--ink); }
 label:has(:focus-visible) { outline: 2px solid var(--ink); }
-@container (max-width: 48rem) { .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (hover: hover) {
+  @container (max-width: 48rem) { .text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+}
+@media (hover: none) { fieldset { flex-wrap: wrap; margin-inline-start: 0; } }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import DemandReport from './components/DemandReport.vue'
 import HoverTip from './components/HoverTip.vue'
 import Icon from './components/Icon.vue'
@@ -36,6 +36,13 @@ function expand(id: string) {
   if (still) expanded.value = id
   else document.startViewTransition(() => { expanded.value = id; return nextTick() })
 }
+
+/** On the document, because a click on empty space leaves the focus outside the panel. */
+function onKey(event: KeyboardEvent) {
+  if (event.key === 'Escape' && expanded.value && !importDialog.value?.open) expand('')
+}
+onMounted(() => document.addEventListener('keydown', onKey))
+onUnmounted(() => document.removeEventListener('keydown', onKey))
 
 /** An import can fail after its dialog was closed, and the rows to correct are listed in it. */
 function openImport() {

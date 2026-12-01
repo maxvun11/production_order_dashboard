@@ -10,6 +10,11 @@ const emit = defineEmits<{ change: [status: OrderStatus] }>()
 
 const group = ref<HTMLElement>()
 
+function change(status: OrderStatus) {
+  if (status === 'completed' && !confirm(`Complete ${formatOrderId(props.order.id)}? This is final.`)) return
+  emit('change', status)
+}
+
 // The clicked button disappears when the status changes, so keep keyboard focus in this row.
 watch(
   () => props.order.status,
@@ -34,15 +39,18 @@ watch(
       :data-tip="action.label"
       :aria-disabled="updating"
       :aria-label="`${action.label} ${formatOrderId(order.id)}`"
-      @click="!updating && $event.detail < 2 && emit('change', action.to)"
+      @click="!updating && $event.detail < 2 && change(action.to)"
     >
-      <Icon :name="ICONS[action.to]" /><span class="sr-only">{{ action.label }}</span>
+      <Icon :name="ICONS[action.to]" /><span class="label">{{ action.label }}</span>
     </button>
   </div>
 </template>
 
 <style scoped>
 .actions { justify-content: flex-end; }
+/* A touch screen cannot hover to find out what an icon does. */
+@media (hover: hover) { .label { display: none; } }
+@media (hover: none) { .icon-button { display: inline-flex; align-items: center; gap: 0.25rem; width: auto; padding-inline: 0.375rem; } }
 .completed:hover { color: var(--accent); }
 .cancelled:hover { color: var(--error); }
 </style>

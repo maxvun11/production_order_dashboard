@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { Order } from '../orders/order'
 import OrderTable from './OrderTable.vue'
 
@@ -25,6 +25,7 @@ it('renders each order with the actions its status allows', () => {
 })
 
 it('emits the order and its new status', async () => {
+  vi.stubGlobal('confirm', () => true)
   const table = mountTable()
   await table.get('[aria-label="Complete PO-000002"]').trigger('click')
   expect(table.emitted('changeStatus')).toEqual([[orders[1], 'completed']])
@@ -41,4 +42,17 @@ it('ignores clicks while an update is running', async () => {
   const table = mountTable(true)
   await table.get('[aria-label="Complete PO-000002"]').trigger('click')
   expect(table.emitted('changeStatus')).toBeUndefined()
+})
+
+it('asks before completing, which is final, and not before other moves', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  const table = mountTable()
+  await table.get('[aria-label="Complete PO-000002"]').trigger('click')
+  expect(confirm).toHaveBeenCalledWith('Complete PO-000002? This is final.')
+  expect(table.emitted('changeStatus')).toBeUndefined()
+
+  await table.get('[aria-label="Cancel order PO-000002"]').trigger('click')
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(table.emitted('changeStatus')).toEqual([[orders[1], 'cancelled']])
 })

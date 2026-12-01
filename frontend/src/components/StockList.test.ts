@@ -58,9 +58,16 @@ it('splits a long list into pages', async () => {
   })
   const report = mount(StockList)
   await flushPromises()
-  expect(report.findAll('tbody tr')).toHaveLength(20)
+  const names = () => report.findAll('tbody tr').filter(({ element }) => (element as HTMLElement).style.display !== 'none').map((row) => row.get('th').text())
+  expect(names()).toHaveLength(20)
+
+  await report.get('[aria-label="Edit stock of Bean 1"]').trigger('click')
+  await report.get('td input').setValue('1234')
   await report.get('[aria-label="Next"]').trigger('click')
-  expect(report.findAll('tbody tr th').map((name) => name.text())).toEqual([21, 22, 23, 24, 25].map((i) => `Bean ${i}`))
+  expect(names()).toEqual([21, 22, 23, 24, 25].map((i) => `Bean ${i}`))
+
+  await report.get('[aria-label="Previous"]').trigger('click')
+  expect(report.get<HTMLInputElement>('td input').element.value).toBe('1234') // not lost with the page
 })
 
 it('is refreshed when orders are created, imported, or change status', async () => {

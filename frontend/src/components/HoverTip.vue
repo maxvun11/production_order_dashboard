@@ -29,6 +29,10 @@ function showOnFocus(event: FocusEvent) {
   if ((event.target as Element).matches(':focus-visible')) void show(event)
 }
 
+function hideOnPress(event: PointerEvent) {
+  if (event.pointerType === 'mouse') hide() // a tap is the only way to see a tip on a touch screen
+}
+
 function hide() {
   tip.value?.hidePopover()
 }
@@ -39,14 +43,14 @@ function onKey(event: KeyboardEvent) {
 
 onMounted(() => {
   document.addEventListener('pointerover', show)
-  document.addEventListener('pointerdown', hide)
+  document.addEventListener('pointerdown', hideOnPress)
   document.addEventListener('focusin', showOnFocus)
   document.addEventListener('focusout', hide)
   document.addEventListener('keydown', onKey)
 })
 onUnmounted(() => {
   document.removeEventListener('pointerover', show)
-  document.removeEventListener('pointerdown', hide)
+  document.removeEventListener('pointerdown', hideOnPress)
   document.removeEventListener('focusin', showOnFocus)
   document.removeEventListener('focusout', hide)
   document.removeEventListener('keydown', onKey)

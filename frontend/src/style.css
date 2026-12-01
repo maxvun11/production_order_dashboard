@@ -24,7 +24,7 @@
   --series-6: #9887ef;
   --series-7: #eb6263;
   --series-other: #8c8c8c;
-  --row: 2.25rem; /* fitRows.ts relies on this */
+  --row: 2.25rem; /* in rem, because fitRows.ts reads it */
   --radius: 0.5rem;
 }
 *, ::before, ::after { box-sizing: border-box; }
@@ -82,8 +82,8 @@ tr > :last-child { border-radius: 0 0.375rem 0.375rem 0; }
 .name { max-width: 0; width: 30%; min-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; }
 .number { text-align: end; }
 .actions { display: flex; gap: 0.25rem; align-items: center; }
-/* Row actions wait until the row is pointed at or focused. Touch screens always show them. */
-@media (hover: hover) { tbody tr:not(:hover, :focus-within) .reveal { opacity: 0; } }
+/* Row actions wait until the row is pointed at or focused. Never with a touch screen, not even beside a mouse: one tap both reveals and presses. */
+@media (hover: hover) and (not (any-pointer: coarse)) { tbody tr:not(:hover, :focus-within) .reveal { opacity: 0; } }
 
 /* Empty, half, full: how far along an order is. */
 .dot { flex: none; width: 0.625rem; height: 0.625rem; border: 1.5px solid var(--muted); border-radius: 50%; forced-color-adjust: none; }

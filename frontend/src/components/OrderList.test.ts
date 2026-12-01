@@ -29,3 +29,12 @@ it('exports the status that is chosen', async () => {
   await flushPromises()
   expect(list.find('a.export').exists()).toBe(false)
 })
+
+it('loads once, with the rows that fit', async () => {
+  document.documentElement.style.cssText = '--row: 2.25rem; font-size: 16px'
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(360)
+  const listOrders = vi.spyOn(api, 'listOrders').mockResolvedValue({ data: [order], meta: { page: 1, limit: 9, total: 1 } })
+  mount(OrderList, { global: { plugins: [createPinia()] } })
+  await flushPromises()
+  expect(listOrders.mock.calls).toEqual([[1, 9, '']])
+})

@@ -8,6 +8,7 @@ import { useStockStore } from './stores/stock'
 
 it('expands one panel at a time, and shows the latest notice', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }) // jsdom has none
+  HTMLElement.prototype.hidePopover = () => {} // nor popovers
   vi.spyOn(api, 'listOrders').mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0 } })
   vi.spyOn(api, 'listStock').mockResolvedValue({ data: [] })
   vi.spyOn(api, 'getDemand').mockResolvedValue({ data: [], meta: { year: '2026', years: [] } })
@@ -20,7 +21,8 @@ it('expands one panel at a time, and shows the latest notice', async () => {
 
   await app.get('[aria-label="Expand Order list"]').trigger('click')
   expect(visible()).toEqual(['Order list'])
-  await app.get('.panel.expanded').trigger('keydown', { key: 'Escape' })
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) // from anywhere, not only inside the panel
+  await flushPromises()
   expect(visible()).toEqual(all)
 
   useOrdersStore().notice = 'Order added.'

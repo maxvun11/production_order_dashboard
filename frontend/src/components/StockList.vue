@@ -15,7 +15,8 @@ const rows = useFitRows(box)
 const chosenPage = ref(1)
 const pageCount = computed(() => Math.max(1, Math.ceil(store.items.length / rows.value)))
 const page = computed(() => Math.min(chosenPage.value, pageCount.value))
-const shown = computed(() => store.items.slice((page.value - 1) * rows.value, page.value * rows.value))
+// Other pages are hidden, not removed, so that a count being typed is kept.
+const onPage = (index: number) => Math.floor(index / rows.value) === page.value - 1
 </script>
 
 <template>
@@ -44,7 +45,7 @@ const shown = computed(() => store.items.slice((page.value - 1) * rows.value, pa
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in shown" :key="item.productName">
+            <tr v-for="(item, index) in store.items" v-show="onPage(index)" :key="item.productName">
               <th scope="row" class="name" :data-tip="item.productName">{{ item.productName }}</th>
               <td><StockCount :item="item" /></td>
               <td class="number">{{ formatNumber(item.reserved) }}</td>
