@@ -6,6 +6,7 @@ A dashboard where manufacturing managers at a coffee roastery view, create and u
 
 - [What this means for the business](#what-this-means-for-the-business)
 - [Setup](#setup)
+- [Demo on Vercel](#demo-on-vercel)
 - [Architecture](#architecture)
 - [Technical choices](#technical-choices)
 - [Scalability](#scalability)
@@ -59,6 +60,18 @@ Optional API settings, given as environment variables:
 | `DATABASE_FILE` | `orders.db` | Where the data is stored |
 | `PLANT_TIME_ZONE` | server's zone | Decides which day is "today" for due dates, for example `Asia/Kuala_Lumpur` |
 
+## Demo on Vercel
+
+Import the repository at [vercel.com/new](https://vercel.com/new) and deploy. Keep the root directory and the other settings as they are: [vercel.json](vercel.json) holds the install and build commands.
+
+Vercel has no lasting disk, so the demo is **not** for real data:
+
+- It starts with the sample orders, and keeps changes in the server's memory. They are lost when Vercel restarts the server, and two servers at once can show different data.
+- There is no login. Anyone with the link can read and change the sample data.
+- Vercel refuses requests over 4.5 MB, below the API's own 6 MB limit for imports.
+
+`PLANT_TIME_ZONE` can be set under the project's environment variables; without it, "today" is in UTC. [backend/src/demo.ts](backend/src/demo.ts) is the demo's API, and `npm run build` in `backend` compiles it, because Vercel cannot run the TypeScript sources directly. For lasting data, use a hosted database (see [Scalability](#scalability)).
+
 ## Architecture
 
 ![Architecture](docs/architecture.svg)
@@ -75,7 +88,7 @@ Optional API settings, given as environment variables:
 
 Each layer only talks to the one below it. Orders and stock are separate modules. They meet in one place: completing an order takes its stock in a single transaction, so the two can never disagree.
 
-The schema is in [backend/src/db/schema.sql](backend/src/db/schema.sql) and the sample data in [backend/src/db/seed.ts](backend/src/db/seed.ts).
+The schema is in [backend/src/db/schema.sql](backend/src/db/schema.sql) and the sample data in [backend/src/db/sampleData.ts](backend/src/db/sampleData.ts).
 
 ## Technical choices
 
@@ -178,7 +191,7 @@ Each event carries an ID, and services ignore one they have already handled, bec
 
 **Users and environment**
 
-- Every user is a manager with the same rights. There is no login, so the API only accepts connections from the same computer.
+- Every user is a manager with the same rights. There is no login, so the API only accepts connections from the same computer. The public demo holds sample data only.
 - A few managers work at the same time. A current browser is used (the dashboard relies on container queries, `:has()` and popovers), and dates in imported files are day first.
 
 ## API
@@ -303,10 +316,14 @@ The tests were checked by planting 63 bugs, one at a time, such as allowing a qu
 - **Layout and animation** have no automated tests. They were checked in the same scripted runs.
 - **Screen readers, real touch screens and browsers other than Edge** were not tested.
 - **Load:** queries were timed with 10,000 orders, but many users at once were not simulated.
-- `seed.ts` (sample data) and `server.ts` (startup) have no tests.
+- `seed.ts` and `server.ts` (startup scripts) have no tests.
 
 ## AI Usage Log
 
 This project was built with Claude Code (Claude Opus 5.5). The AI wrote the code, tests and documentation; the developer set the requirements and decided what to keep, change or remove.
 
 Every prompt, the AI's full closing replies, and how each was used are in **[docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md)**. It also lists the developer's decisions and where the AI got things wrong.
+
+
+## Deployment via Vercel
+
