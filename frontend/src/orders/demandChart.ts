@@ -33,8 +33,17 @@ export function toSeries(products: ProductDemand[], previous: Series[]): Series[
   return series
 }
 
+export function seriesColor(slot: number | null): string {
+  return slot === null ? 'var(--series-other)' : `var(--series-${slot})`
+}
+
 export function monthTotals(items: { monthly: number[] }[]): number[] {
   return MONTHS.map((_, month) => items.reduce((sum, { monthly }) => sum + monthly[month]!, 0))
+}
+
+/** The last month with any quantity, or January when there is none. */
+export function latestMonth(items: { monthly: number[] }[]): number {
+  return monthTotals(items).reduce((latest, total, month) => (total > 0 ? month : latest), 0)
 }
 
 /** Round axis values from 0 to at least `max`, in whole kilograms. */

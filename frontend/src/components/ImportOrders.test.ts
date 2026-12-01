@@ -31,6 +31,7 @@ it('sends nothing until the preview is confirmed', async () => {
   await flushPromises()
   expect(importOrders).toHaveBeenCalledWith([{ productName: 'Kenya AA', quantity: 60, dueDate: '2999-01-02', buyer: '' }])
   expect(panel.find('table').exists()).toBe(false)
+  expect(panel.emitted()).toHaveProperty('imported')
   expect(document.activeElement).toBe(panel.get('input').element)
 })
 
@@ -48,4 +49,5 @@ it('shows server errors with the row number from the file', async () => {
   await panel.get('button').trigger('click')
   await flushPromises()
   expect(panel.get('[role="alert"]').text()).toContain('Row 3: Too early.')
+  expect(panel.emitted()).toHaveProperty('failed')
 })

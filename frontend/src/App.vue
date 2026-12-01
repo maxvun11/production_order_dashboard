@@ -1,81 +1,110 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { exportUrl } from './api/orders'
+import { nextTick, onUnmounted, ref, watch } from 'vue'
 import DemandReport from './components/DemandReport.vue'
+import HoverTip from './components/HoverTip.vue'
+import Icon from './components/Icon.vue'
 import ImportOrders from './components/ImportOrders.vue'
 import OrderForm from './components/OrderForm.vue'
-import OrderTable from './components/OrderTable.vue'
-import PaginationNav from './components/PaginationNav.vue'
-import StockReport from './components/StockReport.vue'
-import { STATUS_LABELS, type OrderStatus } from './orders/order'
+import OrderList from './components/OrderList.vue'
+import StockForm from './components/StockForm.vue'
+import StockList from './components/StockList.vue'
 import { useOrdersStore } from './stores/orders'
+import { useStockStore } from './stores/stock'
 
-const store = useOrdersStore()
-onMounted(store.load)
+const PANELS = { demand: DemandReport, 'add-order': OrderForm, orders: OrderList, 'add-stock': StockForm, stock: StockList }
+const NOTICE_MS = 5000
 
-const exportLabel = computed(() =>
-  store.statusFilter ? `Export ${STATUS_LABELS[store.statusFilter]} orders (CSV)` : 'Export all orders (CSV)',
-)
+const expanded = ref('')
+const importDialog = ref<HTMLDialogElement>()
 
-function onFilterChange(event: Event) {
-  store.filterBy((event.target as HTMLSelectElement).value as OrderStatus | '')
+const orders = useOrdersStore()
+const stock = useStockStore()
+const notice = ref('')
+watch(() => orders.notice, show)
+watch(() => stock.notice, show)
+
+let timer = 0
+function show(text: string) {
+  clearTimeout(timer)
+  notice.value = text
+  timer = window.setTimeout(() => { notice.value = '' }, NOTICE_MS)
+}
+onUnmounted(() => clearTimeout(timer))
+
+function expand(id: string) {
+  const still = !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (still) expanded.value = id
+  else document.startViewTransition(() => { expanded.value = id; return nextTick() })
+}
+
+/** An import can fail after its dialog was closed, and the rows to correct are listed in it. */
+function openImport() {
+  if (!importDialog.value?.open) importDialog.value?.showModal()
 }
 </script>
 
 <template>
   <main>
-    <h1>Coffee bean production orders</h1>
+    <div class="top">
+      <h1>Coffee bean production orders</h1>
+      <p role="status">{{ notice }}</p>
+      <button type="button" class="icon-button" aria-label="Import orders" data-tip="Import orders" @click="openImport">
+        <Icon name="upload" />
+      </button>
+    </div>
 
-    <section aria-labelledby="new-order-heading">
-      <h2 id="new-order-heading">New order</h2>
-      <OrderForm />
-    </section>
-
-    <section aria-labelledby="import-heading">
-      <h2 id="import-heading">Import orders</h2>
-      <ImportOrders />
-    </section>
-
-    <section aria-labelledby="orders-heading">
-      <h2 id="orders-heading">Orders</h2>
-
-      <label for="status-filter">Status</label>
-      <select id="status-filter" :value="store.statusFilter" @change="onFilterChange">
-        <option value="">All</option>
-        <option v-for="(label, status) in STATUS_LABELS" :key="status" :value="status">{{ label }}</option>
-      </select>
-      <a v-if="store.orders.length" class="export" :href="exportUrl(store.statusFilter)" download>{{ exportLabel }}</a>
-
-      <p role="status">{{ store.notice }}</p>
-      <p role="alert" class="error">{{ store.error }}</p>
-      <button v-if="store.error" type="button" @click="store.load">Reload</button>
-
-      <template v-if="store.orders.length">
-        <OrderTable
-          :orders="store.orders"
-          :loading="store.loading"
-          :updating="store.updating"
-          @change-status="store.updateStatus"
-        />
-        <PaginationNav
-          :page="store.page"
-          :page-count="store.pageCount"
-          :total="store.total"
-          @change="store.goToPage"
-        />
-      </template>
-      <p v-else-if="store.loading">Loading orders…</p>
-      <p v-else-if="!store.error">No orders found.</p>
-    </section>
-
-    <section aria-labelledby="stock-heading">
-      <h2 id="stock-heading">Stock</h2>
-      <StockReport />
-    </section>
-
-    <section aria-labelledby="demand-heading">
-      <h2 id="demand-heading">Product demand</h2>
-      <DemandReport />
-    </section>
+    <component
+      :is="panel"
+      v-for="(panel, id) in PANELS"
+      v-show="!expanded || expanded === id"
+      :key="id"
+      :class="id"
+      :style="{ viewTransitionName: id }"
+      :expanded="expanded === id"
+      @update:expanded="expand($event ? id : '')"
+    />
   </main>
+
+  <dialog ref="importDialog" aria-labelledby="import-heading">
+    <header class="actions">
+      <h2 id="import-heading">Import orders</h2>
+      <button type="button" class="icon-button" aria-label="Close" data-tip="Close" @click="importDialog?.close()">
+        <Icon name="close" />
+      </button>
+    </header>
+    <ImportOrders @imported="importDialog?.close()" @failed="openImport" />
+  </dialog>
+
+  <HoverTip />
 </template>
+
+<style scoped>
+main { display: grid; gap: 0.75rem; padding: 0.5rem 0.75rem 0.75rem; }
+.top { display: flex; padding-inline: 1.125rem 0.875rem; align-items: center; justify-content: flex-end; gap: 1rem; min-height: 1.75rem; }
+.top p { flex: 1; min-width: 0; color: var(--muted); text-align: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog { width: min(48rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 1rem 1.25rem 1.25rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); color: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / 60%); }
+dialog header { justify-content: space-between; margin-block-end: 0.75rem; }
+
+/* Everything on one screen. Smaller windows, and strong zoom, stack the panels instead of cutting them off. */
+@media (min-width: 64rem) and (min-height: 34rem) {
+  main {
+    height: 100dvh;
+    grid-template: auto minmax(0, 1fr) minmax(0, 1fr) / clamp(11.5rem, 16.5vw, 16rem) clamp(17.5rem, 24vw, 22rem) minmax(0, 1fr);
+    grid-template-areas: 'top top top' 'demand add-order orders' 'demand add-stock stock';
+  }
+  .top { grid-area: top; }
+  .demand { grid-area: demand; }
+  .add-order { grid-area: add-order; }
+  .orders { grid-area: orders; }
+  .add-stock { grid-area: add-stock; }
+  .stock { grid-area: stock; }
+  main > .expanded { grid-area: 2 / 1 / -1 / -1; }
+}
+@media not all and (min-width: 64rem) and (min-height: 34rem) {
+  .top { flex-wrap: wrap; justify-content: space-between; row-gap: 0; }
+  .top p { order: 1; flex-basis: 100%; text-align: start; }
+  .demand, .orders, .stock { min-height: 26rem; }
+  main > .expanded { min-height: calc(100dvh - 4rem); }
+}
+</style>

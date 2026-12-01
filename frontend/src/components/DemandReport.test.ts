@@ -14,7 +14,7 @@ const demand = (year: string, years: string[], ...products: [string, number][]):
 
 it('shows the same figures in the chart and the table', async () => {
   vi.spyOn(api, 'getDemand').mockResolvedValue(demand('2026', ['2026'], ['Colombia', 1500], ['Brazil', 12]))
-  const report = mount(DemandReport)
+  const report = mount(DemandReport, { attrs: { expanded: true } })
   await flushPromises()
 
   expect(report.find('[aria-label="December 2026: Colombia 1,500 kg, Brazil 12 kg"]').exists()).toBe(true)
@@ -24,7 +24,7 @@ it('shows the same figures in the chart and the table', async () => {
 
 it('loads the year that is chosen', async () => {
   const getDemand = vi.spyOn(api, 'getDemand').mockResolvedValue(demand('2026', ['2026', '2025'], ['Colombia', 1]))
-  const report = mount(DemandReport)
+  const report = mount(DemandReport, { attrs: { expanded: true } })
   await flushPromises()
   getDemand.mockResolvedValue(demand('2025', ['2026', '2025'], ['Brazil', 2]))
   await report.get('select').setValue('2025')
@@ -33,6 +33,21 @@ it('loads the year that is chosen', async () => {
   expect(getDemand.mock.calls).toEqual([[''], ['2025']])
   expect(report.get('caption').text()).toContain('2025')
   expect(report.get('tbody th').text()).toBe('Brazil')
+})
+
+it('opens on the latest month with demand, and shows the month that is chosen', async () => {
+  const result = demand('2026', ['2026'], ['Colombia', 30], ['Brazil', 10])
+  result.data[0]!.monthly[2] = 5
+  vi.spyOn(api, 'getDemand').mockResolvedValue(result)
+  const report = mount(DemandReport)
+  await flushPromises()
+  expect(report.get('svg[role="img"]').attributes('aria-label')).toBe('December 2026: 40 kg in total')
+  expect(report.findAll('circle[data-tip]').map((part) => part.attributes('data-tip'))).toEqual([
+    'Colombia\n30 kg (75%)', 'Brazil\n10 kg (25%)',
+  ])
+
+  await report.get('[aria-label="March 2026: Colombia 5 kg"]').trigger('click')
+  expect(report.get('svg[role="img"]').attributes('aria-label')).toBe('March 2026: 5 kg in total')
 })
 
 it('explains when nothing has been completed', async () => {

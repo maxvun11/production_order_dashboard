@@ -3,27 +3,29 @@ import { createPinia } from 'pinia'
 import { expect, it, vi } from 'vitest'
 import * as api from './api/orders'
 import App from './App.vue'
-import type { Order } from './orders/order'
+import { useOrdersStore } from './stores/orders'
+import { useStockStore } from './stores/stock'
 
-const order: Order = { id: 1, productName: 'Brazil', quantity: 12, status: 'pending', dueDate: '2030-01-01', buyer: '' }
-
-it('exports the status chosen in the dropdown', async () => {
-  const listOrders = vi.spyOn(api, 'listOrders').mockResolvedValue({ data: [order], meta: { page: 1, limit: 20, total: 1 } })
-  const app = mount(App, { shallow: true, global: { plugins: [createPinia()] } })
+it('expands one panel at a time, and shows the latest notice', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }) // jsdom has none
+  vi.spyOn(api, 'listOrders').mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0 } })
+  vi.spyOn(api, 'listStock').mockResolvedValue({ data: [] })
+  vi.spyOn(api, 'getDemand').mockResolvedValue({ data: [], meta: { year: '2026', years: [] } })
+  const app = mount(App, { global: { plugins: [createPinia()] } })
   await flushPromises()
-  const link = () => [app.get('a.export').text(), app.get('a.export').attributes('href')]
-  expect(link()).toEqual(['Export all orders (CSV)', '/api/orders/export'])
+  const visible = () =>
+    app.findAll('.panel').filter(({ element }) => (element as HTMLElement).style.display !== 'none').map((panel) => panel.get('h2').text())
+  const all = ['Demand', 'Add order', 'Order list', 'Add stock', 'Stock list']
+  expect(visible()).toEqual(all)
 
-  for (const [status, label] of [
-    ['pending', 'Pending'], ['in_progress', 'In Progress'], ['completed', 'Completed'], ['cancelled', 'Cancelled'],
-  ]) {
-    await app.get('#status-filter').setValue(status)
-    await flushPromises()
-    expect(link()).toEqual([`Export ${label} orders (CSV)`, `/api/orders/export?status=${status}`])
-  }
+  await app.get('[aria-label="Expand Order list"]').trigger('click')
+  expect(visible()).toEqual(['Order list'])
+  await app.get('.panel.expanded').trigger('keydown', { key: 'Escape' })
+  expect(visible()).toEqual(all)
 
-  listOrders.mockResolvedValue({ data: [], meta: { page: 1, limit: 20, total: 0 } })
-  await app.get('#status-filter').setValue('pending')
+  useOrdersStore().notice = 'Order added.'
   await flushPromises()
-  expect(app.find('a.export').exists()).toBe(false)
+  useStockStore().notice = 'Stock added.'
+  await flushPromises()
+  expect(app.get('main [role="status"]').text()).toBe('Stock added.')
 })

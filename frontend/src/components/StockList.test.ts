@@ -5,9 +5,12 @@ import * as api from '../api/orders'
 import type { Order } from '../orders/order'
 import type { StockItem } from '../orders/stock'
 import { useOrdersStore } from '../stores/orders'
-import StockReport from './StockReport.vue'
+import StockList from './StockList.vue'
 
-beforeEach(() => setActivePinia(createPinia()))
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }) // jsdom has none
+})
 
 const items: StockItem[] = [
   { productName: 'Brazil', onHand: 1500, reserved: 300, available: 1200, cancelled: 40 },
@@ -17,7 +20,7 @@ const items: StockItem[] = [
 
 async function mountReport() {
   vi.spyOn(api, 'listStock').mockResolvedValue({ data: items })
-  const report = mount(StockReport)
+  const report = mount(StockList)
   await flushPromises()
   return report
 }
@@ -49,32 +52,15 @@ it('sets the count of a listed product, and refuses a bad number', async () => {
   expect(setStock).toHaveBeenCalledWith('Yunnan', 1200)
 })
 
-it('adds stock and shows the new total, and explains missing values', async () => {
-  const addStock = vi.spyOn(api, 'addStock').mockResolvedValue({ productName: 'Kenya AA', onHand: 1160 })
-  const report = await mountReport()
-  await report.get('form.order-form').trigger('submit')
-  expect(report.findAll('[aria-invalid="true"]')).toHaveLength(2)
-
-  await report.get('#stock-product').setValue(' Kenya AA ')
-  await report.get('#stock-quantity').setValue('60')
-  await report.get('form.order-form').trigger('submit')
+it('splits a long list into pages', async () => {
+  vi.spyOn(api, 'listStock').mockResolvedValue({
+    data: Array.from({ length: 25 }, (_, i) => ({ ...items[0]!, productName: `Bean ${i + 1}` })),
+  })
+  const report = mount(StockList)
   await flushPromises()
-  expect(addStock).toHaveBeenCalledWith('Kenya AA', 60)
-  expect(report.get('[role="status"]').text()).toBe('Kenya AA: 60 kg added, now 1,160 kg in stock.')
-  expect(report.get<HTMLInputElement>('#stock-product').element.value).toBe('')
-})
-
-it('keeps the text and warns about adding twice when the answer is lost', async () => {
-  vi.spyOn(api, 'addStock').mockRejectedValue(new api.ApiError('Cannot reach the server.'))
-  const report = await mountReport()
-  await report.get('#stock-product').setValue('Brazil')
-  await report.get('#stock-quantity').setValue('60')
-  await report.get('form.order-form').trigger('submit')
-  await flushPromises()
-
-  expect(report.get('form.order-form [role="alert"]').text()).toContain('before you try again')
-  expect(report.get<HTMLInputElement>('#stock-quantity').element.value).toBe('60')
-  expect(api.listStock).toHaveBeenCalledTimes(2)
+  expect(report.findAll('tbody tr')).toHaveLength(20)
+  await report.get('[aria-label="Next"]').trigger('click')
+  expect(report.findAll('tbody tr th').map((name) => name.text())).toEqual([21, 22, 23, 24, 25].map((i) => `Bean ${i}`))
 })
 
 it('is refreshed when orders are created, imported, or change status', async () => {

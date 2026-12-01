@@ -13,7 +13,7 @@ const grandTotal = computed(() => props.products.reduce((sum, { total }) => sum 
 <template>
   <div class="table-scroll" role="region" aria-label="Product demand table" tabindex="0">
     <table>
-      <caption>Kilograms by product and due month, {{ year }}</caption>
+      <caption class="sr-only">Kilograms by product and due month, {{ year }}</caption>
       <thead>
         <tr>
           <th scope="col">Product</th>
@@ -25,7 +25,7 @@ const grandTotal = computed(() => props.products.reduce((sum, { total }) => sum 
       </thead>
       <tbody>
         <tr v-for="{ productName, monthly, total } in products" :key="productName">
-          <th scope="row" class="name">{{ productName }}</th>
+          <th scope="row" class="name" :data-tip="productName">{{ productName }}</th>
           <td v-for="(quantity, month) in monthly" :key="month" class="number" :class="{ zero: !quantity }">
             {{ formatNumber(quantity) }}
           </td>
@@ -48,5 +48,5 @@ const grandTotal = computed(() => props.products.reduce((sum, { total }) => sum 
 <style scoped>
 abbr { text-decoration: none; }
 td { font-variant-numeric: tabular-nums; }
-.zero { color: #666; }
+.zero { color: var(--muted); }
 </style>

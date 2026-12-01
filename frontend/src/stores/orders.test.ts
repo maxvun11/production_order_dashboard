@@ -48,6 +48,19 @@ describe('orders store', () => {
     expect(listOrders).toHaveBeenLastCalledWith(1, 20, 'cancelled')
   })
 
+  it('keeps the first order on screen when the page size changes', async () => {
+    const store = useOrdersStore()
+    listOrders.mockResolvedValue(pageOf([order(1)], 60))
+    await store.goToPage(3) // orders 41 to 60
+    await store.setPageSize(7)
+    expect(listOrders).toHaveBeenLastCalledWith(6, 7, '') // orders 36 to 42
+
+    await store.setPageSize(7)
+    expect(listOrders).toHaveBeenCalledTimes(2)
+    await store.setPageSize(500)
+    expect(listOrders).toHaveBeenLastCalledWith(1, 100, '')
+  })
+
   it('steps back when the current page no longer exists', async () => {
     const store = useOrdersStore()
     listOrders.mockResolvedValueOnce(pageOf([], 20)).mockResolvedValueOnce(pageOf([order(1)], 20))

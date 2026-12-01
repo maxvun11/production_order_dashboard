@@ -8,27 +8,27 @@ defineEmits<{ changeStatus: [order: Order, status: OrderStatus] }>()
 </script>
 
 <template>
-  <div class="table-scroll" role="region" aria-labelledby="orders-heading" tabindex="0">
+  <div role="region" aria-labelledby="orders-heading" tabindex="0">
     <table :aria-busy="loading">
       <thead>
         <tr>
-          <th scope="col">Order ID</th>
-          <th scope="col">Product Name</th>
-          <th scope="col" class="number">Quantity (kg)</th>
+          <th scope="col" class="id">Order</th>
+          <th scope="col">Product</th>
+          <th scope="col" class="number">kg</th>
           <th scope="col">Status</th>
-          <th scope="col">Due Date</th>
-          <th scope="col">Buyer</th>
-          <th scope="col">Actions</th>
+          <th scope="col">Due</th>
+          <th scope="col" class="buyer">Buyer</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="order in orders" :key="order.id">
-          <th scope="row">{{ formatOrderId(order.id) }}</th>
-          <td class="name">{{ order.productName }}</td>
+          <th scope="row" class="id">{{ formatOrderId(order.id) }}</th>
+          <td class="name" :data-tip="order.productName">{{ order.productName }}</td>
           <td class="number">{{ formatNumber(order.quantity) }}</td>
-          <td>{{ STATUS_LABELS[order.status] }}</td>
+          <td><span class="status"><span class="dot" :class="order.status" aria-hidden="true" />{{ STATUS_LABELS[order.status] }}</span></td>
           <td><time :datetime="order.dueDate">{{ order.dueDate }}</time></td>
-          <td class="name">{{ order.buyer }}</td>
+          <td class="name buyer" :data-tip="order.buyer">{{ order.buyer }}</td>
           <td>
             <StatusActions
               :order="order"
@@ -41,3 +41,11 @@ defineEmits<{ changeStatus: [order: Order, status: OrderStatus] }>()
     </table>
   </div>
 </template>
+
+<style scoped>
+.id { color: var(--muted); }
+.buyer { width: 22%; }
+.status { display: inline-flex; vertical-align: middle; align-items: center; gap: 0.5rem; }
+@container (max-width: 44rem) { .buyer { display: none; } }
+@container (max-width: 34rem) { .id { display: none; } }
+</style>

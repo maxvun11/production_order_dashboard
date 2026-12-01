@@ -4,6 +4,7 @@ import { errorMessage } from '../api/orders'
 import { formatNumber } from '../format'
 import { parseStockCount, STOCK_COUNT_ERROR, type StockItem } from '../orders/stock'
 import { useStockStore } from '../stores/stock'
+import Icon from './Icon.vue'
 
 const props = defineProps<{ item: StockItem }>()
 
@@ -50,7 +51,7 @@ async function submit() {
 </script>
 
 <template>
-  <form v-if="editing" class="actions" @submit.prevent="submit" @keydown.esc="close">
+  <form v-if="editing" class="actions" @submit.prevent="submit" @keydown.esc.stop="close">
     <input
       ref="input"
       v-model="draft"
@@ -60,8 +61,8 @@ async function submit() {
       :aria-label="`Kilograms of ${item.productName} in stock`"
       :aria-invalid="Boolean(error)"
     />
-    <button type="submit" :aria-disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
-    <button type="button" :aria-disabled="saving" @click="close">Cancel</button>
+    <button type="submit" class="icon-button" aria-label="Save" data-tip="Save" :aria-disabled="saving"><Icon name="check" /></button>
+    <button type="button" class="icon-button" aria-label="Cancel" data-tip="Cancel" :aria-disabled="saving" @click="close"><Icon name="close" /></button>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
   </form>
   <div v-else class="actions">
@@ -69,14 +70,17 @@ async function submit() {
     <button
       ref="editButton"
       type="button"
+      class="icon-button reveal"
+      :data-tip="item.onHand === null ? 'Set count' : 'Edit'"
       :aria-label="`${item.onHand === null ? 'Set' : 'Edit'} stock of ${item.productName}`"
       @click="edit"
     >
-      {{ item.onHand === null ? 'Set count' : 'Edit' }}
+      <Icon name="edit" />
     </button>
   </div>
 </template>
 
 <style scoped>
+input { width: 5.5rem; min-height: 1.75rem; }
 .error { white-space: normal; }
 </style>

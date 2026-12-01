@@ -7,7 +7,13 @@ import { useOrdersStore } from '../stores/orders'
 
 const PREVIEW_ROWS = 10
 const MAX_PROBLEMS_SHOWN = 20
+const HELP = `Columns: Product Name, Quantity (kg), Due Date and, if you know it, Buyer (it cannot be changed later).
+Up to ${formatNumber(MAX_ROWS)} orders on the first sheet.
+Dates such as 03/12/2030 are read as day/month/year.
+Nothing is added until you confirm.`
 const templateUrl = `data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE_CSV)}`
+
+const emit = defineEmits<{ imported: []; failed: [] }>()
 
 const store = useOrdersStore()
 const input = ref<HTMLInputElement>()
@@ -49,8 +55,13 @@ async function submit() {
     importing.value = false
   }
   await nextTick() // the file input cannot take focus until it is enabled again
-  if (problems.value.length) input.value?.focus()
-  else cancel()
+  if (problems.value.length) {
+    emit('failed')
+    input.value?.focus()
+  } else {
+    cancel()
+    emit('imported')
+  }
 }
 
 /** The server names a row by its position in the list ("orders.3.quantity"); show its row number in the file. */
@@ -74,22 +85,20 @@ function cancel() {
 </script>
 
 <template>
-  <p id="import-help" class="intro">
-    Use columns Product Name, Quantity (kg), Due Date and, if you know it, Buyer (it cannot be changed later), with up
-    to {{ formatNumber(MAX_ROWS) }} orders on the first sheet. Dates such as 03/12/2030 are read as day/month/year. Nothing is added until you confirm.
-    <a :href="templateUrl" download="orders-template.csv">Download a template</a>
-  </p>
-
-  <label for="import-file">Excel (.xlsx) or CSV file</label>
-  <input
-    id="import-file"
-    ref="input"
-    type="file"
-    accept=".xlsx,.csv"
-    :disabled="importing"
-    aria-describedby="import-help"
-    @change="onFile"
-  />
+  <div :data-tip="HELP">
+    <label for="import-file">Excel (.xlsx) or CSV file</label>
+    <input
+      id="import-file"
+      ref="input"
+      type="file"
+      accept=".xlsx,.csv"
+      :disabled="importing"
+      aria-describedby="import-help"
+      @change="onFile"
+    />
+    <p id="import-help" class="sr-only">{{ HELP }}</p>
+  </div>
+  <a :href="templateUrl" download="orders-template.csv">Download a template</a>
 
   <p role="status">
     <template v-if="preview && !problems.length">{{ fileName }}: {{ orderCount }} ready to import.</template>
@@ -135,7 +144,7 @@ function cancel() {
   </template>
 
   <div v-if="preview" class="actions">
-    <button v-if="!problems.length" type="button" :aria-disabled="importing" @click="submit">
+    <button v-if="!problems.length" type="button" class="primary" :aria-disabled="importing" @click="submit">
       {{ importing ? 'Importing…' : `Import ${orderCount}` }}
     </button>
     <button type="button" :aria-disabled="importing" @click="!importing && cancel()">
@@ -143,3 +152,11 @@ function cancel() {
     </button>
   </div>
 </template>
+
+<style scoped>
+input { margin-block: 0.25rem 0.5rem; padding: 2rem 1rem; border-style: dashed; cursor: pointer; }
+input::file-selector-button { font: inherit; margin-inline-end: 1rem; padding: 0.375rem 0.875rem; border: 1px solid var(--control); border-radius: var(--radius); background: none; color: inherit; cursor: pointer; }
+label { color: var(--muted); }
+p:not(:empty), .actions { margin-block-start: 0.75rem; }
+a { color: inherit; }
+</style>
