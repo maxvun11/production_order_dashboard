@@ -6,7 +6,7 @@ A dashboard where manufacturing managers at a coffee roastery view, create and u
 
 - [What this means for the business](#what-this-means-for-the-business)
 - [Setup](#setup)
-- [Demo on Vercel](#demo-on-vercel)
+- [Deploy on Vercel](#deploy-on-vercel)
 - [Architecture](#architecture)
 - [Technical choices](#technical-choices)
 - [Scalability](#scalability)
@@ -58,19 +58,24 @@ Optional API settings, given as environment variables:
 | `PORT` | `3000` | API port. The dashboard expects 3000; to change it, also change `frontend/vite.config.ts`. |
 | `HOST` | `127.0.0.1` | Local only by default, because the API has no login yet |
 | `DATABASE_FILE` | `orders.db` | Where the data is stored |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | none | Use a hosted Turso database instead of the file |
 | `PLANT_TIME_ZONE` | server's zone | Decides which day is "today" for due dates, for example `Asia/Kuala_Lumpur` |
 
-## Demo on Vercel
+## Deploy on Vercel
 
-Import the repository at [vercel.com/new](https://vercel.com/new) and deploy. Keep the root directory and the other settings as they are: [vercel.json](vercel.json) holds the install and build commands.
+Vercel has no lasting disk, so the deployed app keeps its data in [Turso](https://turso.tech), a hosted SQLite database.
 
-Vercel has no lasting disk, so the demo is **not** for real data:
+1. Import the repository at [vercel.com/new](https://vercel.com/new) with the preset **Other** and root directory `./`. [vercel.json](vercel.json) holds the install and build commands.
+2. In the project, open **Storage**, create a **Turso** database and connect it to the project. Choose a region in the eastern US, next to Vercel's default servers.
+3. Check that **Settings → Environment Variables** has `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, then redeploy. The tables are created on the first request.
 
-- It starts empty, and keeps orders and stock in the server's memory. They are lost when Vercel restarts the server, and two servers at once can show different data.
-- There is no login. Anyone with the link can read and change what is there.
+Without these two variables the API refuses to start, so that no order is lost unnoticed.
+
+- There is no login. Anyone with the link can read and change the data, and the changes stay.
 - Vercel refuses requests over 4.5 MB, below the API's own 6 MB limit for imports.
+- `PLANT_TIME_ZONE` can be set there too; without it, "today" is in UTC.
 
-`PLANT_TIME_ZONE` can be set under the project's environment variables; without it, "today" is in UTC. [backend/src/demo.ts](backend/src/demo.ts) is the demo's API, and `npm run build` in `backend` compiles it, because Vercel cannot run the TypeScript sources directly. For lasting data, use a hosted database (see [Scalability](#scalability)).
+[backend/src/vercel.ts](backend/src/vercel.ts) starts the API there, and `npm run build` in `backend` compiles it, because Vercel cannot run the TypeScript sources directly.
 
 ## Architecture
 
@@ -97,7 +102,7 @@ The schema is in [backend/src/db/schema.sql](backend/src/db/schema.sql) and the 
 | **Vue 3, Vite, Pinia** | Required or preferred by the brief. Pinia is Vue's recommended store. | Vite is held at version 6 to support Node 20.18 |
 | **TypeScript** | The shape of an order is checked in both apps before anything runs | A little more to write |
 | **Express 5** | Small and well known, and it passes errors from async code to one handler | Structure is up to us, hence the layers above |
-| **SQLite** (`better-sqlite3`) | No server to install, real transactions, and constraints that protect the data | One machine and one writer at a time; see [Scalability](#scalability). Pinned to 12.9.0, the newest with a ready-made build for Node 20. |
+| **SQLite** (`@libsql/client`) | No server to install, real transactions, and constraints that protect the data. The same code and SQL run on a local file and on hosted Turso. | One writer at a time; see [Scalability](#scalability) |
 | **Zod** | One definition gives both validation and types | – |
 | **`tsx`** | Runs TypeScript directly, so the API has no build step | A compiled build would start slightly faster |
 | **`read-excel-file`** | Small, and reads Excel files in the browser, so the server never opens an uploaded file | Reads `.xlsx`, not old `.xls` |
@@ -125,11 +130,11 @@ Decisions worth explaining:
 | Rules that must not race run inside the database | Stock cannot be used twice and orders cannot be completed twice |
 | Only the repositories contain SQL, with async methods | A change of database is contained in one layer |
 
-These are single-user timings. Many users at once were not simulated.
+These are single-user timings, measured on a local file with the earlier `better-sqlite3` driver. Turso adds a network call to each request. Many users at once were not simulated.
 
 ### Known limits
 
-- SQLite allows one writer at a time and lives on one machine.
+- SQLite allows one writer at a time. A local file lives on one machine; Turso can be shared by several API copies.
 - An import of 5,000 orders runs in one request, and other requests wait while it does.
 - The API sends the whole stock list at once, and the dashboard splits it into pages. It is meant for up to about 1,000 products.
 - Deep pages get slower, because skipped rows are still read.
@@ -191,7 +196,7 @@ Each event carries an ID, and services ignore one they have already handled, bec
 
 **Users and environment**
 
-- Every user is a manager with the same rights. There is no login, so the API only accepts connections from the same computer. The public demo is open to anyone with the link, so it is not for real data.
+- Every user is a manager with the same rights. There is no login, so the API only accepts connections from the same computer. The deployed app is open to anyone with the link, so it is not for confidential data.
 - A few managers work at the same time. A current browser is used (the dashboard relies on container queries, `:has()` and popovers), and dates in imported files are day first.
 
 ## API
@@ -301,7 +306,7 @@ Each rule is tested at the lowest level that can prove it, and the risky rules a
 
 Principles:
 
-- **Real database, not mocks.** Backend tests run the real SQL on an in-memory SQLite database. Mocked queries would pass even with broken SQL.
+- **Real database, not mocks.** Backend tests run the real SQL on an in-memory SQLite database. During development they were also run through Turso's HTTP protocol, against a local stand-in. Mocked queries would pass even with broken SQL.
 - **Fixed date.** "Today" is passed into the app, so tests about due dates give the same result every day.
 - **Failures count as much as success.** Tests make the database fail part-way through an import or a completion, and check that nothing is half-saved.
 - **Simultaneous users.** Two managers updating the same order, completing it twice, or using the last of the stock are each tested.
@@ -317,6 +322,7 @@ The tests were checked by planting 63 bugs, one at a time, such as allowing a qu
 - **Screen readers, real touch screens and browsers other than Edge** were not tested.
 - **Load:** queries were timed with 10,000 orders, but many users at once were not simulated.
 - `seed.ts` (sample data) and `server.ts` (startup) have no tests.
+- **Turso itself** is not part of the tests.
 
 ## AI Usage Log
 

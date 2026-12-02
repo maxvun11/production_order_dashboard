@@ -1,1 +1,1 @@
-export { default } from '../backend/dist/demo.js'
+export { default } from '../backend/dist/vercel.js'

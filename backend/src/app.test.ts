@@ -1,4 +1,4 @@
-import type { Database } from 'better-sqlite3'
+import { createClient, type Client } from '@libsql/client'
 import type { Express } from 'express'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,11 +8,11 @@ import { openDatabase } from './db/database.ts'
 const TODAY = '2026-12-01'
 const valid = { productName: 'Kenya AA, light roast', quantity: 25, dueDate: '2026-12-10' }
 
-let db: Database
+let db: Client
 let app: Express
 
-beforeEach(() => {
-  db = openDatabase(':memory:')
+beforeEach(async () => {
+  db = await openDatabase(createClient({ url: ':memory:' }))
   app = createApp(db, () => TODAY)
 })
 afterEach(() => {
@@ -181,13 +181,13 @@ describe('POST /api/orders/import', () => {
   })
 
   it('can be retried after a failure part-way through', async () => {
-    db.exec("CREATE TRIGGER fail BEFORE INSERT ON orders WHEN NEW.quantity = 26 BEGIN SELECT RAISE(ABORT, 'disk'); END")
+    await db.execute("CREATE TRIGGER fail BEFORE INSERT ON orders WHEN NEW.quantity = 26 BEGIN SELECT RAISE(ABORT, 'disk'); END")
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const orders = [valid, { ...valid, quantity: 26 }]
     expect((await send(orders)).status).toBe(500)
     expect(await total()).toBe(0)
 
-    db.exec('DROP TRIGGER fail')
+    await db.execute('DROP TRIGGER fail')
     expect((await send(orders)).status).toBe(201)
   })
 
@@ -199,20 +199,22 @@ describe('POST /api/orders/import', () => {
 describe('GET /api/orders/demand', () => {
   const demand = (query = '') => request(app).get(`/api/orders/demand${query}`)
   const add = (productName: string, quantity: number, dueDate: string, status = 'completed') =>
-    db.prepare('INSERT INTO orders (product_name, quantity, due_date, status) VALUES (?, ?, ?, ?)')
-      .run(productName, quantity, dueDate, status)
+    db.execute({
+      sql: 'INSERT INTO orders (product_name, quantity, due_date, status) VALUES (?, ?, ?, ?)',
+      args: [productName, quantity, dueDate, status],
+    })
   const months = (values: Record<number, number>) => Array.from({ length: 12 }, (_, i) => values[i + 1] ?? 0)
 
   it('adds up completed orders by product and due month, biggest product first', async () => {
-    add('Brazil', 10, '2026-01-31')
-    add('Kenya AA', 30, '2026-01-01')
-    add('Kenya AA', 5, '2026-12-31')
-    add('Kenya AA', 7, '2026-12-01')
-    add('Kenya AA', 1000, '2026-12-01', 'pending')
-    add('Kenya AA', 1000, '2026-12-01', 'in_progress')
-    add('Kenya AA', 1000, '2026-12-01', 'cancelled')
-    add('Kenya AA', 1000, '2025-12-31')
-    add('Kenya AA', 1000, '2027-01-01')
+    await add('Brazil', 10, '2026-01-31')
+    await add('Kenya AA', 30, '2026-01-01')
+    await add('Kenya AA', 5, '2026-12-31')
+    await add('Kenya AA', 7, '2026-12-01')
+    await add('Kenya AA', 1000, '2026-12-01', 'pending')
+    await add('Kenya AA', 1000, '2026-12-01', 'in_progress')
+    await add('Kenya AA', 1000, '2026-12-01', 'cancelled')
+    await add('Kenya AA', 1000, '2025-12-31')
+    await add('Kenya AA', 1000, '2027-01-01')
 
     expect((await demand()).body).toEqual({
       data: [
@@ -224,8 +226,8 @@ describe('GET /api/orders/demand', () => {
   })
 
   it('counts different capitals and spacing as one product', async () => {
-    add('Café  Santos', 1, '2026-03-01')
-    add('CAFÉ Santos', 2, '2026-03-01')
+    await add('Café  Santos', 1, '2026-03-01')
+    await add('CAFÉ Santos', 2, '2026-03-01')
     const { body } = await demand()
     expect(body.data).toHaveLength(1)
     expect(body.data[0].total).toBe(3)
@@ -233,7 +235,7 @@ describe('GET /api/orders/demand', () => {
 
   it('picks a year when none is given', async () => {
     expect((await demand()).body).toEqual({ data: [], meta: { year: '2026', years: [] } })
-    add('Kenya AA', 1, '2025-05-05')
+    await add('Kenya AA', 1, '2025-05-05')
     expect((await demand()).body.meta.year).toBe('2025')
     expect((await demand('?year=2030')).body).toEqual({ data: [], meta: { year: '2030', years: ['2025'] } })
   })
@@ -424,7 +426,7 @@ describe('stock', () => {
     await putStock('Kenya AA', 100)
     await create({ productName: 'Kenya AA', quantity: 10 })
     await move(1, 'in_progress')
-    db.exec("CREATE TRIGGER fail BEFORE UPDATE ON stock BEGIN SELECT RAISE(ABORT, 'disk'); END")
+    await db.execute("CREATE TRIGGER fail BEFORE UPDATE ON stock BEGIN SELECT RAISE(ABORT, 'disk'); END")
     expect((await patch(1, { status: 'completed' })).status).toBe(500)
     expect((await request(app).get('/api/orders')).body.data[0].status).toBe('in_progress')
   })

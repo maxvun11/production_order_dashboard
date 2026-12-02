@@ -1,21 +1,23 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import Database from 'better-sqlite3'
+import { createClient } from '@libsql/client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { openDatabase } from './database.ts'
 
 let folder: string
 beforeEach(() => { folder = mkdtempSync(join(tmpdir(), 'orders-')) })
-afterEach(() => rmSync(folder, { recursive: true }))
+afterEach(() => {
+  try { rmSync(folder, { recursive: true }) } catch { /* on Windows the driver lets go of the file late */ }
+})
 
 it.each([
   ['buyers', '', ''],
   ['cancelled orders', "buyer TEXT NOT NULL DEFAULT 'Harbour Cafe',", 'Harbour Cafe'],
-])('upgrades a database made before %s and keeps its orders', (_, buyerColumn, buyer) => {
-  const file = join(folder, 'old.db')
-  const old = new Database(file)
-  old.exec(`
+])('upgrades a database made before %s and keeps its orders', async (_, buyerColumn, buyer) => {
+  const url = `file:${join(folder, 'old.db')}`
+  const old = createClient({ url })
+  await old.executeMultiple(`
     CREATE TABLE orders (
       id INTEGER PRIMARY KEY AUTOINCREMENT, product_name TEXT NOT NULL, quantity INTEGER NOT NULL,
       status TEXT NOT NULL CHECK (status IN ('pending', 'in_progress', 'completed')), due_date TEXT NOT NULL,
@@ -26,15 +28,16 @@ it.each([
       VALUES (7, 'Brazil', 12, 'completed', '2026-12-01', 'c', 'u');`)
   old.close()
 
-  openDatabase(file).close()
-  const db = openDatabase(file) // opening again must change nothing
-  expect(db.prepare('SELECT * FROM orders').all()).toEqual([
+  ;(await openDatabase(createClient({ url }))).close()
+  const db = await openDatabase(createClient({ url })) // opening again must change nothing
+  const rows = async (sql: string) => (await db.execute(sql)).rows
+  expect(await rows('SELECT * FROM orders')).toMatchObject([
     { id: 7, product_name: 'Brazil', quantity: 12, status: 'completed', due_date: '2026-12-01', buyer, created_at: 'c', updated_at: 'u' },
   ])
-  const added = db.prepare("INSERT INTO orders (product_name, quantity, status, due_date) VALUES ('B', 1, 'cancelled', 'd')").run()
-  expect(added.lastInsertRowid).toBe(8)
-  expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'orders_by%' AND tbl_name = 'orders' ORDER BY name").pluck().all())
-    .toEqual(['orders_by_due_date', 'orders_by_product', 'orders_by_status_due_date'])
-  expect(db.prepare("SELECT count(*) FROM sqlite_master WHERE name = 'orders_old'").pluck().get()).toBe(0)
+  const added = await db.execute("INSERT INTO orders (product_name, quantity, status, due_date) VALUES ('B', 1, 'cancelled', 'd')")
+  expect(added.lastInsertRowid).toBe(8n)
+  const indexes = await rows("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'orders_by%' AND tbl_name = 'orders' ORDER BY name")
+  expect(indexes.map(({ name }) => name)).toEqual(['orders_by_due_date', 'orders_by_product', 'orders_by_status_due_date'])
+  expect(await rows("SELECT 1 FROM sqlite_master WHERE name = 'orders_old'")).toEqual([])
   db.close()
 })

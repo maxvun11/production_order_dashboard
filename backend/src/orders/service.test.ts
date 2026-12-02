@@ -1,3 +1,4 @@
+import { createClient } from '@libsql/client'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase } from '../db/database.ts'
 import { createOrderRepository } from './repository.ts'
@@ -7,8 +8,8 @@ const TODAY = '2026-12-01'
 const newOrder = { productName: 'Kenya AA', quantity: 25, dueDate: '2026-12-10', buyer: 'Harbour Cafe' }
 
 let service: OrderService
-beforeEach(() => {
-  service = createOrderService(createOrderRepository(openDatabase(':memory:')), () => TODAY)
+beforeEach(async () => {
+  service = createOrderService(createOrderRepository(await openDatabase(createClient({ url: ':memory:' }))), () => TODAY)
 })
 
 const countOrders = async () => (await service.list({ page: 1, limit: 20 })).total
@@ -63,4 +64,11 @@ describe('updating a status', () => {
     expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected'])
     expect(results[1]).toMatchObject({ reason: { status: 409, code: 'CONFLICT' } })
   })
+})
+
+it('reports an order that changed meanwhile, not its missing stock, when it can no longer be completed', async () => {
+  const repository = createOrderRepository(await openDatabase(createClient({ url: ':memory:' })))
+  const started = (await repository.updateStatus(await repository.create(newOrder), 'in_progress'))!
+  await repository.updateStatus(started, 'cancelled')
+  expect(await repository.updateStatus(started, 'completed')).toBeUndefined()
 })

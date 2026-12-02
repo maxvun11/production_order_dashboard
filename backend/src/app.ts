@@ -1,4 +1,4 @@
-import type { Database } from 'better-sqlite3'
+import type { Client } from '@libsql/client'
 import express, { type Express } from 'express'
 import { errorHandler, notFoundHandler } from './errors.ts'
 import { createOrderRepository } from './orders/repository.ts'
@@ -8,7 +8,7 @@ import { createStockRepository } from './stock/repository.ts'
 import { createStockRoutes } from './stock/routes.ts'
 import { createStockService } from './stock/service.ts'
 
-export function createApp(db: Database, today: () => string): Express {
+export function createApp(db: Client, today: () => string): Express {
   const orderService = createOrderService(createOrderRepository(db), today)
   const stockService = createStockService(createStockRepository(db))
 
