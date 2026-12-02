@@ -46,6 +46,11 @@ it('opens on the latest month with demand, and shows the month that is chosen', 
     'Colombia\n30 kg (75%)', 'Brazil\n10 kg (25%)',
   ])
 
+  const colors = (label: string) => report.get(`button[aria-label^="${label}"]`).findAll('.part').map((part) => part.attributes('style'))
+  expect(colors('December 2026')).toEqual([
+    expect.stringContaining('var(--series-0)'), expect.stringContaining('var(--series-1)'), // each product in its ring color
+  ])
+
   await report.get('[aria-label="March 2026: Colombia 5 kg"]').trigger('click')
   expect(report.get('svg[role="img"]').attributes('aria-label')).toBe('March 2026: 5 kg in total')
 })
